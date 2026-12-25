@@ -7,9 +7,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Security
 - Bridge route now requires authentication (`['api', 'auth:api']`, configurable via `botpress.route_middleware`).
 - Bridge route authorizes every request: `Botpress.Conversations.View` (GET/HEAD) or `Botpress.Conversations.Send` (other methods); names configurable in `botpress.permissions`.
-- Only allow-listed Botpress paths are forwarded (`botpress.allowed_paths`, default: converse + channel-web); paths with `..` segments are rejected.
+- Only allow-listed Botpress paths are forwarded (`botpress.allowed_paths`, default: converse + channel-web), matched strictly per segment (`*` = one segment, trailing `**` = rest). Dot/empty segments, unsafe characters and encoded `/ \ ? # % .` are rejected.
 - The caller's `Cookie` and CSRF headers are no longer forwarded to Botpress.
-- The Botpress user id is derived from the authenticated user (`user_id_prefix` + auth id, or `user_id_resolver`); user ids in the path or body are overridden.
+- The Botpress user id is derived from the authenticated user (`user_id_prefix` + auth id, or `user_id_resolver`); user ids in the path, body or query are overridden.
 - Channel-web conversation ids are accepted only if Botpress returned them to the same user before (local owner map, `botpress_conversations` table); others get 403.
 - Database config values are stored with Laravel's `encrypted` cast; `php artisan botpress:encrypt-config` encrypts existing plaintext rows (idempotent).
 - Outbound requests have timeouts (`botpress.timeout` 30s, `botpress.connect_timeout` 10s).
@@ -20,6 +20,6 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Changed
 - Requires PHP ^8.2 and Laravel 12 or 13.
 - `composer.json` license corrected to `Apache-2.0` to match the LICENSE file.
-- Default `allowed_paths` narrowed to `converse/*`, `mod/channel-web/messages/*`, `mod/channel-web/conversations/*`.
+- Default `allowed_paths` narrowed to `converse/*/**`, `mod/channel-web/messages/*/**`, `mod/channel-web/conversations/*/**`.
 - Removed `.agent/`, `.gsd/`, `.gemini/` tooling directories from the repo.
 - Added CI, `composer test`.

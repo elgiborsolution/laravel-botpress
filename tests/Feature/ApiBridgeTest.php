@@ -48,7 +48,7 @@ class ApiBridgeTest extends BotpressTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function it_uses_configurable_prefix()
     {
-        config(['botpress.route_prefix' => 'custom-api', 'botpress.allowed_paths' => ['*']]);
+        config(['botpress.route_prefix' => 'custom-api', 'botpress.allowed_paths' => ['**']]);
 
         // Note: Routes are loaded at boot, so we might need to refresh them or 
         // test this by ensuring the route is registered correctly in a fresh app instance.

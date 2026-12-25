@@ -38,13 +38,17 @@ class BotpressBridgeController extends Controller
         }
 
         $path = ltrim($any, '/');
-        abort_unless($this->isAllowedPath($path), 404);
+        abort_unless($this->isAllowedPath($path, $request), 404);
 
         $userId = $this->botpressUserId($request);
         $data = $request->request->all();
+        $query = $request->query->all();
         foreach (self::USER_KEYS as $key) {
             if (array_key_exists($key, $data)) {
                 $data[$key] = $userId;
+            }
+            if (array_key_exists($key, $query)) {
+                $query[$key] = $userId;
             }
         }
 
@@ -56,14 +60,14 @@ class BotpressBridgeController extends Controller
             $path = $m[1] . '/' . rawurlencode($userId) . $rest;
             $scoped = ['bot' => $m[2], 'kind' => $m[3], 'rest' => $rest];
 
-            foreach ($this->conversationIds($scoped, $data) as $conversationId) {
+            foreach (array_merge($this->conversationIds($scoped, $data), $this->conversationIds($scoped, $query)) as $conversationId) {
                 abort_unless($owners->owns($scoped['bot'], $conversationId, $userId), 403);
             }
         }
 
         $headers = $this->getFilteredHeaders($request);
 
-        $response = $this->botpress->forwardRequest($method, $path, $data, $headers, $request->query->all());
+        $response = $this->botpress->forwardRequest($method, $path, $data, $headers, $query);
 
         if ($scoped && $scoped['kind'] === 'mod/channel-web/conversations' && $response->successful()) {
             foreach ($this->returnedConversationIds((array) $response->json()) as $conversationId) {
@@ -129,21 +133,46 @@ class BotpressBridgeController extends Controller
     }
 
     /**
-     * Only forward allow-listed paths; reject dot segments so a pattern cannot be escaped.
+     * Only forward allow-listed paths. The decoded path is split into segments, each of
+     * which must be a plain token; patterns match per segment ('*' = one segment,
+     * trailing '**' = zero or more segments), so encoded '/', '?', '#', '\\' or dot
+     * segments can never widen a match or truncate the outgoing URL.
      */
-    protected function isAllowedPath(string $path): bool
+    protected function isAllowedPath(string $path, Request $request): bool
     {
-        if (in_array('..', explode('/', str_replace('\\', '/', $path)), true)) {
+        $rawPath = strtok($request->getRequestUri(), '?');
+        if (preg_match('/%(2f|5c|23|3f|25|2e|00)/i', $rawPath)) {
             return false;
         }
 
+        $segments = explode('/', $path);
+        foreach ($segments as $segment) {
+            if (! preg_match('/^[A-Za-z0-9_\-.~@:+=,]+$/', $segment) || $segment === '.' || $segment === '..') {
+                return false;
+            }
+        }
+
         foreach ((array) config('botpress.allowed_paths', []) as $pattern) {
-            if (Str::is($pattern, $path)) {
+            if ($this->matchesSegments(explode('/', $pattern), $segments)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    protected function matchesSegments(array $pattern, array $segments): bool
+    {
+        foreach ($pattern as $i => $part) {
+            if ($part === '**' && $i === count($pattern) - 1) {
+                return true;
+            }
+            if (! isset($segments[$i]) || ($part !== '*' && $part !== $segments[$i])) {
+                return false;
+            }
+        }
+
+        return count($segments) === count($pattern);
     }
 
     /**

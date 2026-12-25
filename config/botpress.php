@@ -43,8 +43,9 @@ return [
     | GET/HEAD requests need 'view', all other methods need 'send'.
     | Set a permission to null to skip that check.
     |
-    | Only paths matching 'allowed_paths' (Str::is patterns, relative to the
-    | Botpress server root) are forwarded. Use ['*'] to forward everything
+    | Only paths matching 'allowed_paths' (relative to the Botpress server root)
+    | are forwarded. Patterns match per segment: '*' is exactly one segment,
+    | a trailing '**' is zero or more segments. ['**'] forwards everything
     | (this exposes admin endpoints to anyone holding the permission).
     |
     */
@@ -56,9 +57,9 @@ return [
     ],
 
     'allowed_paths' => [
-        'api/v1/bots/*/converse/*',
-        'api/v1/bots/*/mod/channel-web/messages/*',
-        'api/v1/bots/*/mod/channel-web/conversations/*',
+        'api/v1/bots/*/converse/*/**',
+        'api/v1/bots/*/mod/channel-web/messages/*/**',
+        'api/v1/bots/*/mod/channel-web/conversations/*/**',
     ],
 
     /*
@@ -68,7 +69,7 @@ return [
     |
     | The Botpress user id is always derived from the authenticated user; any
     | user id in the path (converse/{id}, channel-web messages|conversations/{id})
-    | or body (userId, webUserId, user_id) is overridden.
+    | or body/query (userId, webUserId, user_id) is overridden.
     | Default: user_id_prefix . auth()->id(). Set user_id_resolver to an
     | invokable class name (receives the user, returns a string) to customize.
     |

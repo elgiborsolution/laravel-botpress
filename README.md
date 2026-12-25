@@ -1,10 +1,10 @@
 # Laravel Botpress Bridge
 
-A production-ready Laravel package that acts as a transparent bridge to the Botpress v12 Community Edition API.
+A Laravel package that acts as an authenticated bridge to the Botpress v12 Community Edition API.
 
 ## Features
 
-- Bridge all Botpress API endpoints with a configurable prefix.
+- Bridge allow-listed Botpress API endpoints with a configurable prefix, behind auth + permissions.
 - Mirror same API path, payload, and response as Botpress.
 - Handle configuration from `.env` or Database.
 - Production ready with comprehensive tests.
@@ -101,6 +101,38 @@ Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. The package will lo
 - `auth_username` - Username (for basic auth)
 - `auth_password` - Password (for basic auth)
 
+## Routes and permissions
+
+| Route | Method | Permission (config key) |
+|---|---|---|
+| `{prefix}/{path}` | GET, HEAD | `Botpress.Conversations.View` (`botpress.permissions.view`) |
+| `{prefix}/{path}` | POST, PUT, PATCH, DELETE, ... | `Botpress.Conversations.Send` (`botpress.permissions.send`) |
+
+- Middleware: `botpress.route_middleware`, default `['api', 'auth:api']`.
+- `{path}` must match one of `botpress.allowed_paths` (`Str::is` patterns). Default:
+  `api/v1/bots/*/converse/*`, `api/v1/bots/*/mod/channel-web/*`. Anything else returns 404.
+- Set a permission to `null` to skip that check (authentication still applies).
+
+Create the permissions (with elgibor-solution/laravel-authentication v2):
+
+```bash
+php artisan authentication:sync-permissions Botpress.Conversations.View Botpress.Conversations.Send
+```
+
+Apps without laravel-authentication must define Gates with those names.
+
+Other config: `botpress.timeout` (default 30s, `BOTPRESS_TIMEOUT`), `botpress.connect_timeout` (default 10s, `BOTPRESS_CONNECT_TIMEOUT`).
+
+## Security notes
+
+- The bridge calls Botpress with the **server's** credentials. Keep `allowed_paths` as narrow as possible;
+  `['*']` exposes Botpress admin endpoints to every user holding the permission.
+- The bridge does not bind the Botpress `userId` in the path to the authenticated user. If users must not
+  read or write each other's conversations, add your own middleware that checks it.
+- The caller's `Authorization`, `Cookie` and CSRF headers are never forwarded.
+- With `use_database_config`, credentials in the config table are stored as plain text; restrict access to that table.
+- This package has no webhook endpoint.
+
 ## Usage
 
 Simply make requests to your Laravel application using the configured prefix.
@@ -111,14 +143,24 @@ For example, if your prefix is `botpress`, a request to:
 Will be bridged to:
 `POST http://your-botpress-server:3000/api/v1/bots/my-bot/converse/my-user`
 
-Headers (except for excluded ones like `host`) and payloads are forwarded exactly as received.
+Headers (except `host`, `authorization`, `cookie`, CSRF headers) and payloads are forwarded as received; the query string is forwarded on every method.
+
+## Upgrading
+
+### 1.x to 2.0
+- Requires PHP 8.2+ and Laravel 12 or 13.
+- The bridge now requires an authenticated `api` guard user and the two permissions above. Create them
+  (see command above) and grant them to roles, or change `botpress.route_middleware` / `botpress.permissions`.
+- Only the default allow-listed paths are forwarded. If you used other Botpress endpoints, add them to
+  `botpress.allowed_paths` in your published config.
+- GET requests now forward query parameters in the URL instead of a JSON body.
 
 ## Testing
 
 ```bash
-vendor/bin/phpunit
+composer test
 ```
 
 ## License
 
-MIT
+Apache-2.0, see [LICENSE](LICENSE).

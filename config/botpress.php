@@ -35,6 +35,41 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Bridge Route Middleware, Permissions and Allowed Paths
+    |--------------------------------------------------------------------------
+    |
+    | The bridge forwards requests with the server's Botpress credentials, so
+    | it requires an authenticated user and a permission by default.
+    | GET/HEAD requests need 'view', all other methods need 'send'.
+    | Set a permission to null to skip that check.
+    |
+    | Only paths matching 'allowed_paths' (Str::is patterns, relative to the
+    | Botpress server root) are forwarded. Use ['*'] to forward everything
+    | (this exposes admin endpoints to anyone holding the permission).
+    |
+    */
+    'route_middleware' => ['api', 'auth:api'],
+
+    'permissions' => [
+        'view' => 'Botpress.Conversations.View',
+        'send' => 'Botpress.Conversations.Send',
+    ],
+
+    'allowed_paths' => [
+        'api/v1/bots/*/converse/*',
+        'api/v1/bots/*/mod/channel-web/*',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Outbound HTTP Timeouts (seconds)
+    |--------------------------------------------------------------------------
+    */
+    'timeout' => env('BOTPRESS_TIMEOUT', 30),
+    'connect_timeout' => env('BOTPRESS_CONNECT_TIMEOUT', 10),
+
+    /*
+    |--------------------------------------------------------------------------
     | Database Configuration Storage
     |--------------------------------------------------------------------------
     |

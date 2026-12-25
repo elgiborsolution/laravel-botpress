@@ -96,20 +96,25 @@ class BotpressService
     /**
      * Forward the request to Botpress server.
      */
-    public function forwardRequest(string $method, string $path, array $data = [], array $headers = [])
+    public function forwardRequest(string $method, string $path, array $data = [], array $headers = [], array $query = [])
     {
         $url = rtrim($this->getServerUrl(), '/') . '/' . ltrim($path, '/');
 
-        // Create base HTTP client with headers
-        $request = Http::withHeaders($headers);
+        // Create base HTTP client with headers; never wait on Botpress indefinitely
+        $request = Http::withHeaders($headers)
+            ->timeout((int) config('botpress.timeout', 30))
+            ->connectTimeout((int) config('botpress.connect_timeout', 10));
 
         // Apply authentication strategy
         $authStrategy = $this->resolveAuthStrategy();
         $authConfig = $this->getAuthConfig();
         $request = $authStrategy->applyAuthentication($request, $authConfig);
 
-        return $request->send($method, $url, [
-            'json' => $data,
-        ]);
+        $options = ['query' => $query];
+        if (! in_array(strtoupper($method), ['GET', 'HEAD'], true)) {
+            $options['json'] = $data;
+        }
+
+        return $request->send($method, $url, $options);
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class ConfigurationTest extends BotpressTestCase
 {
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_resolves_config_from_env_by_default()
     {
         config(['botpress.server_url' => 'http://env-url.com']);
@@ -17,7 +17,7 @@ class ConfigurationTest extends BotpressTestCase
         $this->assertEquals('http://env-url.com', $service->getServerUrl());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_resolves_config_from_database_when_enabled()
     {
         config([

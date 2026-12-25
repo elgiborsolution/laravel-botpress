@@ -18,6 +18,7 @@ class BotpressTestCase extends TestCase
 
     protected function defineEnvironment($app)
     {
+        $app['config']->set('app.key', 'base64:' . base64_encode(str_repeat('k', 32)));
         $app['config']->set('auth.guards.api', ['driver' => 'session', 'provider' => 'users']);
     }
 
@@ -30,6 +31,7 @@ class BotpressTestCase extends TestCase
 
         $migrationClass = '\CreateBotpressConfigsTable';
         (new $migrationClass())->up();
+        (require __DIR__ . '/../database/migrations/create_botpress_conversations_table.php.stub')->up();
     }
 
     /**

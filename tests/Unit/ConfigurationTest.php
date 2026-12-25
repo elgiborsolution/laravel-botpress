@@ -25,7 +25,7 @@ class ConfigurationTest extends BotpressTestCase
             'botpress.server_url' => 'http://env-url.com'
         ]);
 
-        DB::table('botpress_configs')->insert([
+        \ESolution\Botpress\Models\BotpressConfig::create([
             'key' => 'server_url',
             'value' => 'http://db-url.com'
         ]);

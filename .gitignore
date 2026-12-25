@@ -41,3 +41,6 @@ auth.json
 logs/security/
 
 composer.lock
+.agent/
+.gsd/
+.gemini/

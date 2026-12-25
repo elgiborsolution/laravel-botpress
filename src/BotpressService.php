@@ -7,9 +7,10 @@ use ESolution\Botpress\Auth\BearerTokenStrategy;
 use ESolution\Botpress\Auth\JwtStrategy;
 use ESolution\Botpress\Auth\BasicAuthStrategy;
 use ESolution\Botpress\Auth\NoAuthStrategy;
+use ESolution\Botpress\Models\BotpressConfig;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Config;
+use RuntimeException;
 
 class BotpressService
 {
@@ -19,12 +20,10 @@ class BotpressService
     public function getServerUrl(): string
     {
         if (config('botpress.use_database_config')) {
-            $dbConfig = DB::table(config('botpress.table_name'))
-                ->where('key', 'server_url')
-                ->first();
+            $value = $this->dbConfig(['server_url'])['server_url'] ?? null;
 
-            if ($dbConfig) {
-                return $dbConfig->value;
+            if ($value !== null) {
+                return $value;
             }
         }
 
@@ -37,16 +36,26 @@ class BotpressService
     public function getApiToken(): ?string
     {
         if (config('botpress.use_database_config')) {
-            $dbConfig = DB::table(config('botpress.table_name'))
-                ->where('key', 'api_token')
-                ->first();
+            $value = $this->dbConfig(['api_token'])['api_token'] ?? null;
 
-            if ($dbConfig) {
-                return $dbConfig->value;
+            if ($value !== null) {
+                return $value;
             }
         }
 
         return config('botpress.api_token');
+    }
+
+    /**
+     * Read decrypted values from the config table, keyed by name.
+     */
+    protected function dbConfig(array $keys): array
+    {
+        try {
+            return BotpressConfig::query()->whereIn('key', $keys)->get()->pluck('value', 'key')->toArray();
+        } catch (DecryptException $e) {
+            throw new RuntimeException('Botpress config table holds unencrypted values; run "php artisan botpress:encrypt-config".', 0, $e);
+        }
     }
 
     /**
@@ -65,13 +74,7 @@ class BotpressService
 
         // Override with database config if enabled
         if (config('botpress.use_database_config')) {
-            $dbConfigs = DB::table(config('botpress.table_name'))
-                ->whereIn('key', ['auth_type', 'auth_secret', 'jwt_expiry', 'auth_username', 'auth_password'])
-                ->get()
-                ->pluck('value', 'key')
-                ->toArray();
-
-            $config = array_merge($config, $dbConfigs);
+            $config = array_merge($config, $this->dbConfig(['auth_type', 'auth_secret', 'jwt_expiry', 'auth_username', 'auth_password']));
         }
 
         return $config;

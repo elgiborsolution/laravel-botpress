@@ -31,11 +31,12 @@ class BotpressServiceProvider extends ServiceProvider
                 __DIR__ . '/../config/botpress.php' => config_path('botpress.php'),
             ], 'botpress-config');
 
-            if (!class_exists('CreateBotpressConfigsTable')) {
-                $this->publishes([
-                    __DIR__ . '/../database/migrations/create_botpress_configs_table.php.stub' => database_path('migrations/' . date('Y_m_d_His', time()) . '_create_botpress_configs_table.php'),
-                ], 'botpress-migrations');
-            }
+            $this->publishes([
+                __DIR__ . '/../database/migrations/create_botpress_configs_table.php.stub' => database_path('migrations/' . date('Y_m_d_His', time()) . '_create_botpress_configs_table.php'),
+                __DIR__ . '/../database/migrations/create_botpress_conversations_table.php.stub' => database_path('migrations/' . date('Y_m_d_His', time() + 1) . '_create_botpress_conversations_table.php'),
+            ], 'botpress-migrations');
+
+            $this->commands([Console\EncryptConfigCommand::class]);
         }
 
         $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');

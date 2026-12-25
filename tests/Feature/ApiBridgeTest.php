@@ -11,10 +11,10 @@ class ApiBridgeTest extends BotpressTestCase
     public function it_can_proxy_get_requests_to_botpress()
     {
         Http::fake([
-            'http://localhost:3000/api/v1/bots/my-bot/converse/user-1' => Http::response(['text' => 'hello'], 200)
+            'http://localhost:3000/api/v1/bots/my-bot/converse/laravel-1' => Http::response(['text' => 'hello'], 200)
         ]);
 
-        $response = $this->actingAsUserWith()->get('/botpress/api/v1/bots/my-bot/converse/user-1');
+        $response = $this->actingAsUserWith()->get('/botpress/api/v1/bots/my-bot/converse/laravel-1');
 
         $response->assertStatus(200);
         $response->assertJson(['text' => 'hello']);
@@ -24,10 +24,10 @@ class ApiBridgeTest extends BotpressTestCase
     public function it_can_proxy_post_requests_with_payload()
     {
         Http::fake([
-            'http://localhost:3000/api/v1/bots/my-bot/converse/user-1' => Http::response(['text' => 'received'], 201)
+            'http://localhost:3000/api/v1/bots/my-bot/converse/laravel-1' => Http::response(['text' => 'received'], 201)
         ]);
 
-        $response = $this->actingAsUserWith()->postJson('/botpress/api/v1/bots/my-bot/converse/user-1', [
+        $response = $this->actingAsUserWith()->postJson('/botpress/api/v1/bots/my-bot/converse/laravel-1', [
             'type' => 'text',
             'text' => 'hey'
         ]);
@@ -40,7 +40,7 @@ class ApiBridgeTest extends BotpressTestCase
             if (empty($data)) {
                 $data = json_decode($request->body(), true);
             }
-            return $request->url() == 'http://localhost:3000/api/v1/bots/my-bot/converse/user-1' &&
+            return $request->url() == 'http://localhost:3000/api/v1/bots/my-bot/converse/laravel-1' &&
                 $data['type'] == 'text';
         });
     }
@@ -67,8 +67,8 @@ class ApiBridgeTest extends BotpressTestCase
     {
         Http::fake(['*' => Http::response(['ok' => true], 200)]);
 
-        $this->actingAsUserWith()->get('/botpress/api/v1/bots/my-bot/converse/user-1?include=nlu')->assertOk();
+        $this->actingAsUserWith()->get('/botpress/api/v1/bots/my-bot/converse/laravel-1?include=nlu')->assertOk();
 
-        Http::assertSent(fn ($request) => $request->url() === 'http://localhost:3000/api/v1/bots/my-bot/converse/user-1?include=nlu');
+        Http::assertSent(fn ($request) => $request->url() === 'http://localhost:3000/api/v1/bots/my-bot/converse/laravel-1?include=nlu');
     }
 }

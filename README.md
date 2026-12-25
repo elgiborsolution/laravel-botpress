@@ -90,7 +90,9 @@ php artisan vendor:publish --tag="botpress-migrations"
 php artisan migrate
 ```
 
-Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. The package will look for configuration keys in the `botpress_configs` table:
+Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. Write values through the
+`ESolution\Botpress\Models\BotpressConfig` model (`BotpressConfig::updateOrCreate(['key' => 'api_token'], ['value' => '...'])`)
+so they are encrypted. The package will look for configuration keys in the `botpress_configs` table:
 
 **Available keys:**
 - `server_url` - Botpress server URL
@@ -110,7 +112,19 @@ Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. The package will lo
 
 - Middleware: `botpress.route_middleware`, default `['api', 'auth:api']`.
 - `{path}` must match one of `botpress.allowed_paths` (`Str::is` patterns). Default:
-  `api/v1/bots/*/converse/*`, `api/v1/bots/*/mod/channel-web/*`. Anything else returns 404.
+  `api/v1/bots/*/converse/*`, `api/v1/bots/*/mod/channel-web/messages/*`,
+  `api/v1/bots/*/mod/channel-web/conversations/*`. Anything else returns 404.
+
+### User identity and conversation ownership
+
+- The Botpress user id is always derived from the authenticated user: `botpress.user_id_prefix`
+  (default `laravel-`) + `auth()->id()`, or set `botpress.user_id_resolver` to an invokable class
+  (`__invoke($user): string`). The user id segment after `converse/`, `channel-web/messages/` and
+  `channel-web/conversations/` and the body keys `userId`, `webUserId`, `user_id` are overwritten with it.
+- Channel-web conversation ids (path segment after the user id under `conversations/`, or body
+  `conversationId` / `convoId`) are only forwarded if Botpress previously returned that id to the
+  same user (`conversations/{user}/new` or `/list` responses, recorded in `botpress.conversations_table`).
+  Otherwise the bridge answers 403. List conversations first to register existing ones.
 - Set a permission to `null` to skip that check (authentication still applies).
 
 Create the permissions (with elgibor-solution/laravel-authentication v2):
@@ -127,10 +141,11 @@ Other config: `botpress.timeout` (default 30s, `BOTPRESS_TIMEOUT`), `botpress.co
 
 - The bridge calls Botpress with the **server's** credentials. Keep `allowed_paths` as narrow as possible;
   `['*']` exposes Botpress admin endpoints to every user holding the permission.
-- The bridge does not bind the Botpress `userId` in the path to the authenticated user. If users must not
-  read or write each other's conversations, add your own middleware that checks it.
+- Users cannot act as another Botpress user or open another user's conversation (see above). Paths you add
+  to `allowed_paths` outside the user-scoped prefixes only get the body user-id override.
 - The caller's `Authorization`, `Cookie` and CSRF headers are never forwarded.
-- With `use_database_config`, credentials in the config table are stored as plain text; restrict access to that table.
+- With `use_database_config`, config values are encrypted with `APP_KEY` (`encrypted` cast). Rotating `APP_KEY`
+  requires re-saving them.
 - This package has no webhook endpoint.
 
 ## Usage
@@ -154,6 +169,12 @@ Headers (except `host`, `authorization`, `cookie`, CSRF headers) and payloads ar
 - Only the default allow-listed paths are forwarded. If you used other Botpress endpoints, add them to
   `botpress.allowed_paths` in your published config.
 - GET requests now forward query parameters in the URL instead of a JSON body.
+- Publish and run the new migration (`php artisan vendor:publish --tag=botpress-migrations`, keep only the
+  new `create_botpress_conversations_table`, then `php artisan migrate`).
+- The Botpress user id is now `laravel-{auth id}`; previous Botpress-side user ids and conversations are not
+  linked. Set `botpress.user_id_resolver` / `user_id_prefix` to keep your existing scheme.
+- If you use `use_database_config`, run `php artisan botpress:encrypt-config` once after upgrading
+  (plaintext rows make the bridge throw until you do), and write values via the `BotpressConfig` model.
 
 ## Testing
 

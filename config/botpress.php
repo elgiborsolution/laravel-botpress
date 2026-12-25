@@ -57,8 +57,28 @@ return [
 
     'allowed_paths' => [
         'api/v1/bots/*/converse/*',
-        'api/v1/bots/*/mod/channel-web/*',
+        'api/v1/bots/*/mod/channel-web/messages/*',
+        'api/v1/bots/*/mod/channel-web/conversations/*',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Botpress User Identity
+    |--------------------------------------------------------------------------
+    |
+    | The Botpress user id is always derived from the authenticated user; any
+    | user id in the path (converse/{id}, channel-web messages|conversations/{id})
+    | or body (userId, webUserId, user_id) is overridden.
+    | Default: user_id_prefix . auth()->id(). Set user_id_resolver to an
+    | invokable class name (receives the user, returns a string) to customize.
+    |
+    | Conversation ids are only accepted if a user-scoped Botpress response
+    | returned them to the same user before (stored in conversations_table).
+    |
+    */
+    'user_id_prefix' => env('BOTPRESS_USER_ID_PREFIX', 'laravel-'),
+    'user_id_resolver' => null,
+    'conversations_table' => env('BOTPRESS_CONVERSATIONS_TABLE', 'botpress_conversations'),
 
     /*
     |--------------------------------------------------------------------------

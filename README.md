@@ -1,10 +1,10 @@
 # Laravel Botpress Bridge
 
-A production-ready Laravel package that acts as a transparent bridge to the Botpress v12 Community Edition API.
+A Laravel package that acts as an authenticated bridge to the Botpress v12 Community Edition API.
 
 ## Features
 
-- Bridge all Botpress API endpoints with a configurable prefix.
+- Bridge allow-listed Botpress API endpoints with a configurable prefix, behind auth + permissions.
 - Mirror same API path, payload, and response as Botpress.
 - Handle configuration from `.env` or Database.
 - Production ready with comprehensive tests.
@@ -90,7 +90,9 @@ php artisan vendor:publish --tag="botpress-migrations"
 php artisan migrate
 ```
 
-Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. The package will look for configuration keys in the `botpress_configs` table:
+Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. Write values through the
+`ESolution\Botpress\Models\BotpressConfig` model (`BotpressConfig::updateOrCreate(['key' => 'api_token'], ['value' => '...'])`)
+so they are encrypted. The package will look for configuration keys in the `botpress_configs` table:
 
 **Available keys:**
 - `server_url` - Botpress server URL
@@ -100,6 +102,68 @@ Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. The package will lo
 - `jwt_expiry` - JWT expiration in seconds (for JWT auth)
 - `auth_username` - Username (for basic auth)
 - `auth_password` - Password (for basic auth)
+
+## Routes and permissions
+
+| Route | Method | Permission (config key) |
+|---|---|---|
+| `{prefix}/{path}` | GET, HEAD | `Botpress.Conversations.View` (`botpress.permissions.view`) |
+| `{prefix}/{path}` | POST, PUT, PATCH, DELETE, ... | `Botpress.Conversations.Send` (`botpress.permissions.send`) |
+
+- Middleware: `botpress.route_middleware`, default `['api', 'auth:api']`.
+- `{path}` must match one of `botpress.allowed_paths`. Patterns match per segment: `*` is exactly one
+  segment, a trailing `**` is zero or more segments. Default:
+  `api/v1/bots/*/converse/*/**`, `api/v1/bots/*/mod/channel-web/messages/*/**`,
+  `api/v1/bots/*/mod/channel-web/conversations/*/**`. Anything else returns 404.
+- Path segments may only contain `A-Z a-z 0-9 _ - . ~ @ : + = ,`; `.`/`..`/empty segments and encoded
+  `/ \ ? # % .` in the request URI are rejected with 404.
+
+### User identity and conversation ownership
+
+- The Botpress user id is always derived from the authenticated user: `botpress.user_id_prefix`
+  (default `laravel-`) + `auth()->id()`, or set `botpress.user_id_resolver` to an invokable class
+  (`__invoke($user): string`). Botpress v12 rejects user ids over 40 characters, so when `prefix + id`
+  is longer than 40 or the id has characters outside `A-Z a-z 0-9 _ -` (e.g. UUID keys), the default is
+  `prefix` + the first `40 - strlen(prefix)` hex chars of `sha256(id)` (deterministic). The prefix must be
+  at most 20 characters of `A-Z a-z 0-9 _ -`. A custom resolver must return at most 40 characters itself. The user id segment after `converse/`, `channel-web/messages/` and
+  `channel-web/conversations/` and the body/query keys `userId`, `webUserId`, `user_id` are overwritten with it.
+- Channel-web conversation ids (path segment after the user id under `conversations/`, or body or query
+  `conversationId` / `convoId`) are only forwarded if Botpress previously returned that id to the
+  same user (`POST conversations/{user}/new` → `{convoId}` or `GET conversations/{user}` →
+  `{conversations: [{id}]}`, recorded in `botpress.conversations_table`).
+  Otherwise the bridge answers 403. List conversations first to register existing ones.
+- Supported Botpress API: the channel-web routes with the user id in the path, as shipped in Botpress
+  v12.0–v12.18 (`messages/:userId`, `conversations/:userId`, `conversations/:userId/new`,
+  `conversations/:userId/:conversationId[/...]`, conversation id in the path or `?conversationId=`; source:
+  https://github.com/botpress/v12/blob/v12.18.0/modules/channel-web/src/backend/api.ts). From v12.19 channel-web
+  identifies the user by a websocket `webSessionId` in the body instead
+  (https://github.com/botpress/v12/blob/master/modules/channel-web/src/backend/api.ts); a server-side bridge
+  cannot scope that, so those routes are not supported (they fail with 403/404, never reach another user).
+  `converse/:userId[/secured]` is the core Converse API (same in all v12 releases).
+- Botpress rejects user ids longer than 40 characters (`USER_ID_MAX_LENGTH`), so keep
+  `user_id_prefix` + id (or your resolver's output) within 40 characters (e.g. UUID ids need a short prefix).
+- Set a permission to `null` to skip that check (authentication still applies).
+
+Create the permissions (with elgibor-solution/laravel-authentication v2):
+
+```bash
+php artisan authentication:sync-permissions Botpress.Conversations.View Botpress.Conversations.Send
+```
+
+Apps without laravel-authentication must define Gates with those names.
+
+Other config: `botpress.timeout` (default 30s, `BOTPRESS_TIMEOUT`), `botpress.connect_timeout` (default 10s, `BOTPRESS_CONNECT_TIMEOUT`).
+
+## Security notes
+
+- The bridge calls Botpress with the **server's** credentials. Keep `allowed_paths` as narrow as possible;
+  `['**']` exposes Botpress admin endpoints to every user holding the permission.
+- Users cannot act as another Botpress user or open another user's conversation (see above). Paths you add
+  to `allowed_paths` outside the user-scoped prefixes only get the body user-id override.
+- The caller's `Authorization`, `Cookie` and CSRF headers are never forwarded.
+- With `use_database_config`, config values are encrypted with `APP_KEY` (`encrypted` cast). Rotating `APP_KEY`
+  requires re-saving them.
+- This package has no webhook endpoint.
 
 ## Usage
 
@@ -111,14 +175,30 @@ For example, if your prefix is `botpress`, a request to:
 Will be bridged to:
 `POST http://your-botpress-server:3000/api/v1/bots/my-bot/converse/my-user`
 
-Headers (except for excluded ones like `host`) and payloads are forwarded exactly as received.
+Headers (except `host`, `authorization`, `cookie`, CSRF headers) and payloads are forwarded as received; the query string is forwarded on every method.
+
+## Upgrading
+
+### 1.x to 2.0
+- Requires PHP 8.2+ and Laravel 12 or 13.
+- The bridge now requires an authenticated `api` guard user and the two permissions above. Create them
+  (see command above) and grant them to roles, or change `botpress.route_middleware` / `botpress.permissions`.
+- Only the default allow-listed paths are forwarded. If you used other Botpress endpoints, add them to
+  `botpress.allowed_paths` in your published config (per-segment patterns, see above; not `Str::is`).
+- GET requests now forward query parameters in the URL instead of a JSON body.
+- Publish and run the new migration (`php artisan vendor:publish --tag=botpress-migrations`, keep only the
+  new `create_botpress_conversations_table`, then `php artisan migrate`).
+- The Botpress user id is now `laravel-{auth id}`; previous Botpress-side user ids and conversations are not
+  linked. Set `botpress.user_id_resolver` / `user_id_prefix` to keep your existing scheme.
+- If you use `use_database_config`, run `php artisan botpress:encrypt-config` once after upgrading
+  (plaintext rows make the bridge throw until you do), and write values via the `BotpressConfig` model.
 
 ## Testing
 
 ```bash
-vendor/bin/phpunit
+composer test
 ```
 
 ## License
 
-MIT
+Apache-2.0, see [LICENSE](LICENSE).

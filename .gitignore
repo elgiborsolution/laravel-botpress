@@ -39,3 +39,8 @@ auth.json
 .worktrees/
 .security-key
 logs/security/
+
+composer.lock
+.agent/
+.gsd/
+.gemini/

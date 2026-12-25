@@ -126,8 +126,19 @@ so they are encrypted. The package will look for configuration keys in the `botp
   `channel-web/conversations/` and the body/query keys `userId`, `webUserId`, `user_id` are overwritten with it.
 - Channel-web conversation ids (path segment after the user id under `conversations/`, or body or query
   `conversationId` / `convoId`) are only forwarded if Botpress previously returned that id to the
-  same user (`conversations/{user}/new` or `/list` responses, recorded in `botpress.conversations_table`).
+  same user (`POST conversations/{user}/new` → `{convoId}` or `GET conversations/{user}` →
+  `{conversations: [{id}]}`, recorded in `botpress.conversations_table`).
   Otherwise the bridge answers 403. List conversations first to register existing ones.
+- Supported Botpress API: the channel-web routes with the user id in the path, as shipped in Botpress
+  v12.0–v12.18 (`messages/:userId`, `conversations/:userId`, `conversations/:userId/new`,
+  `conversations/:userId/:conversationId[/...]`, conversation id in the path or `?conversationId=`; source:
+  https://github.com/botpress/v12/blob/v12.18.0/modules/channel-web/src/backend/api.ts). From v12.19 channel-web
+  identifies the user by a websocket `webSessionId` in the body instead
+  (https://github.com/botpress/v12/blob/master/modules/channel-web/src/backend/api.ts); a server-side bridge
+  cannot scope that, so those routes are not supported (they fail with 403/404, never reach another user).
+  `converse/:userId[/secured]` is the core Converse API (same in all v12 releases).
+- Botpress rejects user ids longer than 40 characters (`USER_ID_MAX_LENGTH`), so keep
+  `user_id_prefix` + id (or your resolver's output) within 40 characters (e.g. UUID ids need a short prefix).
 - Set a permission to `null` to skip that check (authentication still applies).
 
 Create the permissions (with elgibor-solution/laravel-authentication v2):

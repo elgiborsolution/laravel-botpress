@@ -88,8 +88,27 @@ class BotpressBridgeController extends Controller
         abort_if($user === null, 401);
 
         $resolver = config('botpress.user_id_resolver');
+        if ($resolver) {
+            return (string) app($resolver)($user);
+        }
 
-        return (string) ($resolver ? app($resolver)($user) : config('botpress.user_id_prefix', 'laravel-') . $user->getAuthIdentifier());
+        return $this->defaultBotpressUserId((string) config('botpress.user_id_prefix', 'laravel-'), (string) $user->getAuthIdentifier());
+    }
+
+    /**
+     * prefix + id when it fits Botpress v12's 40-char limit, else prefix + deterministic sha256 slice.
+     */
+    protected function defaultBotpressUserId(string $prefix, string $id): string
+    {
+        if (! preg_match('/^[A-Za-z0-9_-]{0,20}$/', $prefix)) {
+            throw new \InvalidArgumentException('botpress.user_id_prefix must be at most 20 characters of A-Z a-z 0-9 _ -');
+        }
+
+        if (strlen($prefix . $id) <= 40 && preg_match('/^[A-Za-z0-9_-]+$/', $id)) {
+            return $prefix . $id;
+        }
+
+        return $prefix . substr(hash('sha256', $id), 0, 40 - strlen($prefix));
     }
 
     /**

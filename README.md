@@ -122,7 +122,10 @@ so they are encrypted. The package will look for configuration keys in the `botp
 
 - The Botpress user id is always derived from the authenticated user: `botpress.user_id_prefix`
   (default `laravel-`) + `auth()->id()`, or set `botpress.user_id_resolver` to an invokable class
-  (`__invoke($user): string`). The user id segment after `converse/`, `channel-web/messages/` and
+  (`__invoke($user): string`). Botpress v12 rejects user ids over 40 characters, so when `prefix + id`
+  is longer than 40 or the id has characters outside `A-Z a-z 0-9 _ -` (e.g. UUID keys), the default is
+  `prefix` + the first `40 - strlen(prefix)` hex chars of `sha256(id)` (deterministic). The prefix must be
+  at most 20 characters of `A-Z a-z 0-9 _ -`. A custom resolver must return at most 40 characters itself. The user id segment after `converse/`, `channel-web/messages/` and
   `channel-web/conversations/` and the body/query keys `userId`, `webUserId`, `user_id` are overwritten with it.
 - Channel-web conversation ids (path segment after the user id under `conversations/`, or body or query
   `conversationId` / `convoId`) are only forwarded if Botpress previously returned that id to the

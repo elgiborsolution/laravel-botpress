@@ -70,7 +70,10 @@ return [
     | The Botpress user id is always derived from the authenticated user; any
     | user id in the path (converse/{id}, channel-web messages|conversations/{id})
     | or body/query (userId, webUserId, user_id) is overridden.
-    | Default: user_id_prefix . auth()->id(). Set user_id_resolver to an
+    | Default: user_id_prefix . auth()->id() if that is <= 40 chars of
+    | [A-Za-z0-9_-] (Botpress v12 limit), otherwise prefix + the first
+    | (40 - prefix length) hex chars of sha256(id). The prefix must be at most
+    | 20 chars of [A-Za-z0-9_-]. Set user_id_resolver to an
     | invokable class name (receives the user, returns a string) to customize.
     |
     | Conversation ids are only accepted if a user-scoped Botpress response

@@ -9,7 +9,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Bridge route authorizes every request: `Botpress.Conversations.View` (GET/HEAD) or `Botpress.Conversations.Send` (other methods); names configurable in `botpress.permissions`.
 - Only allow-listed Botpress paths are forwarded (`botpress.allowed_paths`, default: converse + channel-web), matched strictly per segment (`*` = one segment, trailing `**` = rest). Dot/empty segments, unsafe characters and encoded `/ \ ? # % .` are rejected.
 - The caller's `Cookie` and CSRF headers are no longer forwarded to Botpress.
-- The Botpress user id is derived from the authenticated user (`user_id_prefix` + auth id, or `user_id_resolver`); user ids in the path, body or query are overridden.
+- The Botpress user id is derived from the authenticated user (`user_id_prefix` + auth id, hashed to 40 chars when longer, or `user_id_resolver`); user ids in the path, body or query are overridden.
 - Channel-web conversation ids are accepted only if Botpress returned them to the same user before (local owner map, `botpress_conversations` table); others get 403.
 - Database config values are stored with Laravel's `encrypted` cast; `php artisan botpress:encrypt-config` encrypts existing plaintext rows (idempotent).
 - Outbound requests have timeouts (`botpress.timeout` 30s, `botpress.connect_timeout` 10s).

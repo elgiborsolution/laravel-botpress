@@ -21,6 +21,34 @@ class UserScopeTest extends BotpressTestCase
             && $r['userId'] === 'laravel-1');
     }
 
+    public function test_uuid_user_id_is_hashed_to_botpress_limit(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true])]);
+        $uuid = '9b2f6c1e-3d4a-4f5b-8c7d-0e1f2a3b4c5d';
+
+        $this->actingAsUserWith();
+        $user = new class extends \Illuminate\Foundation\Auth\User {
+            public $incrementing = false;
+            protected $keyType = 'string';
+        };
+        $this->actingAs($user->forceFill(['id' => $uuid]), 'api')
+            ->postJson('/botpress/api/v1/bots/bot1/converse/x', ['type' => 'text'])->assertOk();
+
+        $expected = 'laravel-' . substr(hash('sha256', $uuid), 0, 32);
+        $this->assertSame(40, strlen($expected));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/converse/' . $expected));
+    }
+
+    public function test_invalid_prefix_is_rejected(): void
+    {
+        Http::fake(['*' => Http::response(['ok' => true])]);
+        config(['botpress.user_id_prefix' => str_repeat('p', 21)]);
+
+        $this->withoutExceptionHandling();
+        $this->expectException(\InvalidArgumentException::class);
+        $this->actingAsUserWith()->postJson('/botpress/api/v1/bots/bot1/converse/x', ['type' => 'text']);
+    }
+
     public function test_custom_resolver_is_used(): void
     {
         Http::fake(['*' => Http::response(['ok' => true])]);

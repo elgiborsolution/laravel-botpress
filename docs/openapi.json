@@ -1,0 +1,123 @@
+{
+    "components": {
+        "responses": {
+            "AuthenticationException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "message": {
+                                    "description": "Error overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Unauthenticated"
+            },
+            "AuthorizationException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "message": {
+                                    "description": "Error overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Authorization error"
+            },
+            "ModelNotFoundException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "message": {
+                                    "description": "Error overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Not found"
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "scheme": "bearer",
+                "type": "http"
+            }
+        }
+    },
+    "info": {
+        "description": "A Laravel bridge for Botpress Community Edition API.",
+        "title": "elgibor-solution/laravel-botpress",
+        "version": "2.x"
+    },
+    "openapi": "3.1.2",
+    "paths": {
+        "/botpress/{any}": {
+            "get": {
+                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (only GET is listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.View`.",
+                "operationId": "botpressBridge.handle",
+                "parameters": [
+                    {
+                        "description": "Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.",
+                        "in": "path",
+                        "name": "any",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        },
+                        "description": "Botpress response, passed through unchanged (status, body and headers)."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Forward a request to the Botpress server",
+                "tags": [
+                    "BotpressBridge"
+                ],
+                "x-permission": "Botpress.Conversations.View"
+            }
+        }
+    },
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ]
+}

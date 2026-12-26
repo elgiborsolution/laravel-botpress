@@ -2,6 +2,7 @@
 
 namespace ESolution\Botpress\Http\Controllers;
 
+use Dedoc\Scramble\Attributes\Response;
 use ESolution\Botpress\BotpressService;
 use ESolution\Botpress\Support\ConversationOwners;
 use Illuminate\Http\Request;
@@ -26,8 +27,19 @@ class BotpressBridgeController extends Controller
     }
 
     /**
-     * Handle the bridged API request.
+     * Forward a request to the Botpress server.
+     *
+     * Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (only GET is listed in this spec).
+     * GET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods
+     * require `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching
+     * `botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is
+     * replaced by the authenticated user's id; channel-web conversation ids not previously returned to the same
+     * user get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and
+     * headers are returned unchanged.
+     *
+     * @param  string  $any  Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.
      */
+    #[Response(200, 'Botpress response, passed through unchanged (status, body and headers).', type: 'mixed')]
     public function handle(Request $request, $any)
     {
         $method = $request->method();

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] - 2026-12-26
+
+### Added
+- `docs/openapi.json`: OpenAPI 3.1 spec of the bridge route (required permission in `x-permission`), generated with
+  dedoc/scramble (dev dependency, pinned `0.13.55`) by `tools/openapi.php`.
+- `composer openapi` (regenerate) and `composer openapi:check` (fail on drift; runs in CI on PHP 8.4 / Laravel 13).
+- PHPDoc and a `#[Dedoc\Scramble\Attributes\Response]` attribute on `BotpressBridgeController::handle` for the spec;
+  attributes are inert at runtime (Scramble is not required in apps).
+
 ## [2.0.1] - 2026-12-26
 
 ### Added

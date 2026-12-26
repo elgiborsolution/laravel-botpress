@@ -18,7 +18,7 @@ php artisan migrate
 - Env: `BOTPRESS_SERVER_URL`, `BOTPRESS_AUTH_TYPE` (`basic` default | `bearer` | `jwt` | `none`) plus that type's
   credentials (`BOTPRESS_AUTH_USERNAME`/`BOTPRESS_AUTH_PASSWORD`, `BOTPRESS_API_TOKEN`, or `BOTPRESS_AUTH_SECRET`/`BOTPRESS_JWT_EXPIRY`).
 - Provider `ESolution\Botpress\BotpressServiceProvider` is auto-discovered; routes are loaded from `routes/api.php`.
-  Requires PHP ^8.3, Laravel 12/13 and `elgibor-solution/laravel-support` ^1.0 (its provider is auto-discovered too).
+  Requires PHP ^8.3, Laravel 12/13 and `elgibor-solution/laravel-support` ^1.1 (its provider is auto-discovered too).
 
 ## Public API
 

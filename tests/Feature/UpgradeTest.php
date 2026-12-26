@@ -141,4 +141,21 @@ class UpgradeTest extends BotpressTestCase
             File::delete([$target, ...$migrations()]);
         }
     }
+
+    public function test_only_this_packages_install_command_warns(): void
+    {
+        config(['botpress.route_prefix' => 'bot']);
+
+        foreach (['passport:install', 'chatwoot:install', 'migrate'] as $command) {
+            try {
+                $this->bootProviderAgain(console: true, command: $command);
+                $this->fail("expected LegacyConfigException in {$command}");
+            } catch (LegacyConfigException) {
+            }
+        }
+
+        Log::spy();
+        $this->bootProviderAgain(console: true, command: 'botpress:install');
+        Log::shouldHaveReceived('warning')->once();
+    }
 }

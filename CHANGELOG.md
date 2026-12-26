@@ -9,7 +9,7 @@ See [UPGRADE.md](UPGRADE.md#from-2x-to-30).
 - Route config moved into `routes` (`enabled`, `prefix`, `middleware`); `route_prefix` and `route_middleware` removed.
   Customized old values throw `LegacyConfigException` (maintenance commands only warn). Default URL, middleware and
   route name unchanged; `BOTPRESS_ROUTE_PREFIX` unchanged.
-- Requires PHP ^8.3 and `elgibor-solution/laravel-support` ^1.0.
+- Requires PHP ^8.3 and `elgibor-solution/laravel-support` ^1.1.
 
 ### Added
 - Optional response envelope (`ELGIBOR_RESPONSE_ENVELOPE=true`, laravel-support): the package's own errors use

@@ -17,6 +17,9 @@ class BotpressServiceProvider extends ServiceProvider
             'botpress'
         );
 
+        // Stale config only warns while our own install command runs; everything else throws.
+        LegacyConfig::installCommand('botpress', 'botpress:install');
+
         $this->app->singleton(BotpressService::class, function ($app) {
             return new BotpressService();
         });

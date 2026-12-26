@@ -17,7 +17,7 @@ php artisan botpress:install   # publishes botpress-config + botpress-migrations
 php artisan migrate
 ```
 
-Requires PHP 8.3+, Laravel 12 or 13 and `elgibor-solution/laravel-support` ^1.0 (installed as a dependency).
+Requires PHP 8.3+, Laravel 12 or 13 and `elgibor-solution/laravel-support` ^1.1 (installed as a dependency).
 The service provider is auto-discovered. The migrations are **not** auto-loaded; publishing copies two stubs
 under fixed file names:
 

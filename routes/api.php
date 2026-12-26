@@ -1,12 +1,11 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use ElgiborSolution\Support\Http\PackageRoutes;
 use ESolution\Botpress\Http\Controllers\BotpressBridgeController;
+use Illuminate\Support\Facades\Route;
 
-Route::group([
-    'prefix' => config('botpress.route_prefix', 'botpress'),
-    'middleware' => config('botpress.route_middleware', ['api', 'auth:api']),
-], function () {
+// config('botpress.routes'): enabled, prefix, middleware (laravel-support PackageRoutes::api()).
+PackageRoutes::api('botpress', function () {
     Route::any('{any}', [BotpressBridgeController::class, 'handle'])
         ->where('any', '.*');
 });

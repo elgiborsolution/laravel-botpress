@@ -2,6 +2,7 @@
 
 namespace ESolution\Botpress;
 
+use ElgiborSolution\Support\Config\LegacyConfig;
 use Illuminate\Support\ServiceProvider;
 
 class BotpressServiceProvider extends ServiceProvider
@@ -26,6 +27,12 @@ class BotpressServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Removed in 3.0 (UPGRADE.md): customized values fail loudly; maintenance commands only warn.
+        LegacyConfig::assertAbsent('elgibor-solution/laravel-botpress', 'botpress', [
+            'route_prefix' => ['moved to routes.prefix (env BOTPRESS_ROUTE_PREFIX unchanged)', 'botpress'],
+            'route_middleware' => ['moved to routes.middleware', ['api', 'auth:api']],
+        ]);
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/../config/botpress.php' => config_path('botpress.php'),
@@ -37,7 +44,7 @@ class BotpressServiceProvider extends ServiceProvider
                 __DIR__ . '/../database/migrations/create_botpress_conversations_table.php.stub' => database_path('migrations/2025_01_01_000001_create_botpress_conversations_table.php'),
             ], 'botpress-migrations');
 
-            $this->commands([Console\EncryptConfigCommand::class]);
+            $this->commands([Console\EncryptConfigCommand::class, Console\InstallCommand::class]);
         }
 
         $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');

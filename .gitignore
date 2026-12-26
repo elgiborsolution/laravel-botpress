@@ -44,3 +44,5 @@ composer.lock
 .agent/
 .gsd/
 .gemini/
+
+.phpstan.cache/

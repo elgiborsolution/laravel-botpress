@@ -24,22 +24,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | API Bridge Route Prefix
+    | Bridge Route, Permissions and Allowed Paths
     |--------------------------------------------------------------------------
     |
-    | The prefix for the routes that will bridge to the Botpress API.
-    | e.g., 'botpress' results in 'example.com/botpress/api/v1/...'
-    |
-    */
-    'route_prefix' => env('BOTPRESS_ROUTE_PREFIX', 'botpress'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Bridge Route Middleware, Permissions and Allowed Paths
-    |--------------------------------------------------------------------------
-    |
-    | The bridge forwards requests with the server's Botpress credentials, so
-    | it requires an authenticated user and a permission by default.
+    | routes (elgibor-solution/laravel-support PackageRoutes::api()):
+    |  - enabled:    false registers no route
+    |  - prefix:     'botpress' results in 'example.com/botpress/api/v1/...'
+    |  - middleware: the bridge forwards requests with the server's Botpress
+    |                credentials, so it requires an authenticated user and a
+    |                permission by default.
     | GET/HEAD requests need 'view', all other methods need 'send'.
     | Set a permission to null to skip that check.
     |
@@ -49,7 +42,11 @@ return [
     | (this exposes admin endpoints to anyone holding the permission).
     |
     */
-    'route_middleware' => ['api', 'auth:api'],
+    'routes' => [
+        'enabled' => true,
+        'prefix' => env('BOTPRESS_ROUTE_PREFIX', 'botpress'),
+        'middleware' => ['api', 'auth:api'],
+    ],
 
     'permissions' => [
         'view' => 'Botpress.Conversations.View',

@@ -2,6 +2,7 @@
 
 namespace ESolution\Botpress\Tests;
 
+use ElgiborSolution\Support\SupportServiceProvider;
 use ESolution\Botpress\BotpressServiceProvider;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Gate;
@@ -12,6 +13,7 @@ class BotpressTestCase extends TestCase
     protected function getPackageProviders($app)
     {
         return [
+            SupportServiceProvider::class,
             BotpressServiceProvider::class,
         ];
     }

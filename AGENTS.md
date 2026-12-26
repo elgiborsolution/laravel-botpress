@@ -6,8 +6,7 @@ Authenticated, permission-guarded bridge from a Laravel app to the Botpress v12 
 
 ```bash
 composer require elgibor-solution/laravel-botpress
-php artisan vendor:publish --tag=botpress-config       # optional, config/botpress.php
-php artisan vendor:publish --tag=botpress-migrations   # required: conversations table (+ configs table)
+php artisan botpress:install   # publishes botpress-config + botpress-migrations (idempotent; --force overwrites)
 php artisan migrate
 ```
 
@@ -19,6 +18,7 @@ php artisan migrate
 - Env: `BOTPRESS_SERVER_URL`, `BOTPRESS_AUTH_TYPE` (`basic` default | `bearer` | `jwt` | `none`) plus that type's
   credentials (`BOTPRESS_AUTH_USERNAME`/`BOTPRESS_AUTH_PASSWORD`, `BOTPRESS_API_TOKEN`, or `BOTPRESS_AUTH_SECRET`/`BOTPRESS_JWT_EXPIRY`).
 - Provider `ESolution\Botpress\BotpressServiceProvider` is auto-discovered; routes are loaded from `routes/api.php`.
+  Requires PHP ^8.3, Laravel 12/13 and `elgibor-solution/laravel-support` ^1.1 (its provider is auto-discovered too).
 
 ## Public API
 
@@ -32,9 +32,10 @@ php artisan migrate
   `record(...)` (first owner wins, `insertOrIgnore`).
 - `ESolution\Botpress\Auth\AuthStrategyInterface` + `BearerTokenStrategy`, `JwtStrategy` (HS256, `iat`/`exp`),
   `BasicAuthStrategy`, `NoAuthStrategy`. An unknown `auth_type` falls back to bearer.
-- Artisan: `botpress:encrypt-config` encrypts plaintext rows in the config table (idempotent, in a transaction).
+- Artisan: `botpress:install [--force]` (publishes config + migrations, prints next steps); `botpress:encrypt-config` encrypts plaintext rows in the config table (idempotent, in a transaction).
 
-Routes (one catch-all `Route::any('{route_prefix}/{any}')`, middleware `botpress.route_middleware`; OpenAPI 3.1 spec in `docs/openapi.json`):
+Routes (one catch-all `Route::any('{any}')` registered with `PackageRoutes::api('botpress', ...)`, prefix
+`botpress.routes.prefix`, middleware `botpress.routes.middleware`; OpenAPI 3.1 spec in `docs/openapi.json`):
 
 | Method | Path | Ability (config key) | Purpose |
 |---|---|---|---|
@@ -53,14 +54,20 @@ Request pipeline (`BotpressBridgeController::handle`), in order:
 5. Forward; caller `Host`, `Authorization`, `Cookie`, `X-XSRF-TOKEN`, `X-CSRF-TOKEN`, `Content-Length` are dropped.
    Successful channel-web `conversations` responses record returned ids (`convoId`, `conversations[].id`) as owned.
 
+Responses: Botpress responses are passed through unchanged in both envelope modes. The package's own errors
+(401/403/404/500) are Laravel's default bodies when `ELGIBOR_RESPONSE_ENVELOPE` is off (default, byte-identical to
+2.x, golden test `tests/Feature/LegacyResponsesTest.php`) and laravel-support's envelope when on (rendered by
+laravel-support because the route is an `api()` route; the controller has no envelope code).
+
 ## Config (`config/botpress.php`)
 
 | Key | Meaning |
 |---|---|
 | `server_url` | Botpress server root (`BOTPRESS_SERVER_URL`, default `http://localhost:3000`). |
 | `api_token` | Token for `bearer` auth. |
-| `route_prefix` | Route prefix (default `botpress`). |
-| `route_middleware` | Default `['api', 'auth:api']`. |
+| `routes.enabled` | `false` registers no route (default `true`). |
+| `routes.prefix` | Route prefix (`BOTPRESS_ROUTE_PREFIX`, default `botpress`); required while enabled. |
+| `routes.middleware` | Default `['api', 'auth:api']`. |
 | `permissions` | `view` / `send` → ability; `null` skips the check. |
 | `allowed_paths` | Forwardable path patterns; default converse + channel-web messages/conversations. |
 | `user_id_prefix` | Prefix for derived Botpress user ids (default `laravel-`, max 20 chars `[A-Za-z0-9_-]`). |
@@ -72,6 +79,9 @@ Request pipeline (`BotpressBridgeController::handle`), in order:
 | `auth_type` | `basic` (default), `bearer`, `jwt`, `none`. |
 | `auth_secret`, `jwt_expiry` | JWT signing secret and lifetime (seconds). |
 | `auth_username`, `auth_password` | Basic auth credentials. |
+
+Removed in 3.0 (`LegacyConfig::assertAbsent()` in `boot()`; customized values throw `LegacyConfigException`):
+`route_prefix`, `route_middleware`.
 
 ## Permissions
 
@@ -109,6 +119,7 @@ With `use_database_config`, set `app.key` (values are encrypted). See `tests/Bot
 - Never forward the caller's `Authorization`, `Cookie` or CSRF headers. Outbound calls have timeouts and are not retried.
 - Config table values are encrypted (`encrypted` cast); plaintext rows make the service throw until
   `botpress:encrypt-config` is run.
+- Both envelope modes: off = byte-identical legacy responses; upstream responses are never enveloped.
 - Permissions are 3-segment `Module.Resource.Action`.
 - Released migrations/stubs are immutable: schema changes go in a new stub, published under a fixed file name,
   with `Schema::hasTable`/`hasColumn` guards so it is safe to re-run.
@@ -118,8 +129,11 @@ With `use_database_config`, set `app.key` (values are encrypted). See `tests/Bot
 - `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
   `composer validate --strict`, `composer audit`.
 - `composer openapi` regenerates `docs/openapi.json` (dedoc/scramble via Testbench, `tools/openapi.php`); `composer openapi:check` fails if it is stale (CI, PHP 8.4/Laravel 13 cell). Rerun after changing routes, controllers, validation rules or models.
-- Tests: `tests/Feature` (bridge, path strictness, security, user scope), `tests/Unit` (config, encrypted config);
-  base class `tests/BotpressTestCase.php`.
-- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test, OpenAPI drift check (8.4/13 only).
+- `composer analyse`: PHPStan level 5 with `phpstan-baseline.neon` (empty; fix new findings instead of baselining).
+- Tests: `tests/Feature` (bridge, path strictness, security, user scope, `LegacyResponsesTest` golden 2.1.1 responses
+  in both envelope modes (re-record only with `RECORD_LEGACY=1`), `UpgradeTest` LegacyConfig/routes/install),
+  `tests/Unit` (config, encrypted config); base class `tests/BotpressTestCase.php`.
+- CI (`.github/workflows/ci.yml`): PHP 8.3/8.4 × Laravel 12/13; validate, audit, test; the 8.4/13 cell also runs
+  the OpenAPI drift check, `composer analyse` and `vendor/bin/esol-lint readme README.md`.
 - Versioning: SemVer, tags without prefix (`2.0.0`). CHANGELOG.md entry for every change; breaking → next major +
-  README "Upgrading" note.
+  a section in UPGRADE.md (README "Upgrading" links to it).

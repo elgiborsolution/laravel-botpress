@@ -69,7 +69,7 @@
     "info": {
         "description": "A Laravel bridge for Botpress Community Edition API.",
         "title": "elgibor-solution/laravel-botpress",
-        "version": "2.x"
+        "version": "3.x"
     },
     "openapi": "3.1.2",
     "paths": {

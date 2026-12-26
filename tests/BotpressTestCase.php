@@ -24,13 +24,7 @@ class BotpressTestCase extends TestCase
 
     protected function defineDatabaseMigrations()
     {
-        // Load our stubbed migration
-        if (!class_exists('CreateBotpressConfigsTable')) {
-            require_once __DIR__ . '/../database/migrations/create_botpress_configs_table.php.stub';
-        }
-
-        $migrationClass = '\CreateBotpressConfigsTable';
-        (new $migrationClass())->up();
+        (require __DIR__ . '/../database/migrations/create_botpress_configs_table.php.stub')->up();
         (require __DIR__ . '/../database/migrations/create_botpress_conversations_table.php.stub')->up();
     }
 

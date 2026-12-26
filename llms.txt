@@ -12,4 +12,5 @@
 - [README](https://github.com/elgiborsolution/laravel-botpress/blob/main/README.md): install, config, routes, user scoping, security, upgrading
 - [AGENTS.md](https://github.com/elgiborsolution/laravel-botpress/blob/main/AGENTS.md): concise reference for developers and AI agents
 - [CHANGELOG](https://github.com/elgiborsolution/laravel-botpress/blob/main/CHANGELOG.md): release history
+- [OpenAPI](https://github.com/elgiborsolution/laravel-botpress/blob/main/docs/openapi.json): OpenAPI 3.1 spec of every route with request/response schemas and required permission (`x-permission`)
 - [config/botpress.php](https://github.com/elgiborsolution/laravel-botpress/blob/main/config/botpress.php): all config keys

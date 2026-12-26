@@ -33,7 +33,7 @@ php artisan migrate
   `BasicAuthStrategy`, `NoAuthStrategy`. An unknown `auth_type` falls back to bearer.
 - Artisan: `botpress:encrypt-config` encrypts plaintext rows in the config table (idempotent, in a transaction).
 
-Routes (one catch-all `Route::any('{route_prefix}/{any}')`, middleware `botpress.route_middleware`):
+Routes (one catch-all `Route::any('{route_prefix}/{any}')`, middleware `botpress.route_middleware`; OpenAPI 3.1 spec in `docs/openapi.json`):
 
 | Method | Path | Ability (config key) | Purpose |
 |---|---|---|---|
@@ -115,8 +115,9 @@ With `use_database_config`, set `app.key` (values are encrypted). See `tests/Bot
 
 - `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
   `composer validate --strict`, `composer audit`.
+- `composer openapi` regenerates `docs/openapi.json` (dedoc/scramble via Testbench, `tools/openapi.php`); `composer openapi:check` fails if it is stale (CI, PHP 8.4/Laravel 13 cell). Rerun after changing routes, controllers, validation rules or models.
 - Tests: `tests/Feature` (bridge, path strictness, security, user scope), `tests/Unit` (config, encrypted config);
   base class `tests/BotpressTestCase.php`.
-- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test.
+- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test, OpenAPI drift check (8.4/13 only).
 - Versioning: SemVer, tags without prefix (`2.0.0`). CHANGELOG.md entry for every change; breaking → next major +
   README "Upgrading" note.

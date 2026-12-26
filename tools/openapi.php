@@ -42,8 +42,15 @@ $knobs = [
     'paths' => [],
     // Abilities checked inside controllers/services (not `can:` middleware): 'METHOD uri' => ability.
     'abilities' => [
-        // Route::any: Scramble documents only GET; other methods need Botpress.Conversations.Send (controller PHPDoc).
         'GET botpress/{any}' => 'Botpress.Conversations.View',
+        'POST botpress/{any}' => 'Botpress.Conversations.Send',
+        'PUT botpress/{any}' => 'Botpress.Conversations.Send',
+        'PATCH botpress/{any}' => 'Botpress.Conversations.Send',
+        'DELETE botpress/{any}' => 'Botpress.Conversations.Send',
+    ],
+    // Routes documented with several methods (default: first method only), e.g. Route::any(): uri => methods.
+    'methods' => [
+        'botpress/{any}' => ['get', 'post', 'put', 'patch', 'delete'],
     ],
     // Webhook routes: URI prefix => request header carrying the signature.
     'webhooks' => [],
@@ -80,6 +87,7 @@ if ($paths = array_filter($knobs['migrations'], 'is_dir')) {
 Scramble::configure()
     ->routes(fn (Route $route) => Str::startsWith(ltrim((string) $route->getControllerClass(), '\\'), $namespaces)
         || ($knobs['paths'] && Str::startsWith($route->uri(), $knobs['paths'])))
+    ->resolveOperationMethodsUsing(fn (Route $route) => $knobs['methods'][$route->uri()] ?? $route->methods()[0])
     ->withOperationTransformers(function (Operation $operation, RouteInfo $routeInfo) use ($knobs) {
         // Controllers often start PHPDoc with "POST /api/x"; the path is already in the spec.
         $operation->summary = preg_replace('#^[A-Z]+ /\S*\s*#', '', (string) $operation->summary);

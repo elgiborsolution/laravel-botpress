@@ -74,9 +74,48 @@
     "openapi": "3.1.2",
     "paths": {
         "/botpress/{any}": {
+            "delete": {
+                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (HEAD and OPTIONS are not listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.Send`.",
+                "operationId": "eSolution.botpress.botpressBridge.handle_4",
+                "parameters": [
+                    {
+                        "description": "Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.",
+                        "in": "path",
+                        "name": "any",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        },
+                        "description": "Botpress response, passed through unchanged (status, body and headers)."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Forward a request to the Botpress server",
+                "tags": [
+                    "BotpressBridge"
+                ],
+                "x-permission": "Botpress.Conversations.Send"
+            },
             "get": {
-                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (only GET is listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.View`.",
-                "operationId": "botpressBridge.handle",
+                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (HEAD and OPTIONS are not listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.View`.",
+                "operationId": "eSolution.botpress.botpressBridge.handle_0",
                 "parameters": [
                     {
                         "description": "Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.",
@@ -112,6 +151,123 @@
                     "BotpressBridge"
                 ],
                 "x-permission": "Botpress.Conversations.View"
+            },
+            "patch": {
+                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (HEAD and OPTIONS are not listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.Send`.",
+                "operationId": "eSolution.botpress.botpressBridge.handle_3",
+                "parameters": [
+                    {
+                        "description": "Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.",
+                        "in": "path",
+                        "name": "any",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        },
+                        "description": "Botpress response, passed through unchanged (status, body and headers)."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Forward a request to the Botpress server",
+                "tags": [
+                    "BotpressBridge"
+                ],
+                "x-permission": "Botpress.Conversations.Send"
+            },
+            "post": {
+                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (HEAD and OPTIONS are not listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.Send`.",
+                "operationId": "eSolution.botpress.botpressBridge.handle_1",
+                "parameters": [
+                    {
+                        "description": "Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.",
+                        "in": "path",
+                        "name": "any",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        },
+                        "description": "Botpress response, passed through unchanged (status, body and headers)."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Forward a request to the Botpress server",
+                "tags": [
+                    "BotpressBridge"
+                ],
+                "x-permission": "Botpress.Conversations.Send"
+            },
+            "put": {
+                "description": "Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (HEAD and OPTIONS are not listed in this spec).\nGET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods\nrequire `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching\n`botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is\nreplaced by the authenticated user's id; channel-web conversation ids not previously returned to the same\nuser get 403. The query string and JSON/form body are forwarded as-is, and Botpress's status, body and\nheaders are returned unchanged.\n\nRequires permission: `Botpress.Conversations.Send`.",
+                "operationId": "eSolution.botpress.botpressBridge.handle_2",
+                "parameters": [
+                    {
+                        "description": "Botpress path relative to the server root, e.g. `api/v1/bots/{botId}/converse/{userId}`.",
+                        "in": "path",
+                        "name": "any",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        },
+                        "description": "Botpress response, passed through unchanged (status, body and headers)."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Forward a request to the Botpress server",
+                "tags": [
+                    "BotpressBridge"
+                ],
+                "x-permission": "Botpress.Conversations.Send"
             }
         }
     },

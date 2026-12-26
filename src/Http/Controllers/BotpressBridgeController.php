@@ -29,7 +29,7 @@ class BotpressBridgeController extends Controller
     /**
      * Forward a request to the Botpress server.
      *
-     * Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (only GET is listed in this spec).
+     * Catch-all route: accepts GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS (HEAD and OPTIONS are not listed in this spec).
      * GET/HEAD require `botpress.permissions.view` (default `Botpress.Conversations.View`); all other methods
      * require `botpress.permissions.send` (default `Botpress.Conversations.Send`). Only paths matching
      * `botpress.allowed_paths` are forwarded (others: 404). The Botpress user id in the path, body or query is

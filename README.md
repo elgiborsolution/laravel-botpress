@@ -13,7 +13,20 @@ A Laravel package that acts as an authenticated bridge to the Botpress v12 Commu
 
 ```bash
 composer require elgibor-solution/laravel-botpress
+php artisan vendor:publish --tag="botpress-migrations"
+php artisan migrate
 ```
+
+The service provider is auto-discovered. The migrations are **not** auto-loaded; publishing copies two stubs
+with the current timestamp:
+
+| Tag | Publishes |
+|-----|-----------|
+| `botpress-config` | `config/botpress.php` |
+| `botpress-migrations` | `*_create_botpress_configs_table.php` (only used with `BOTPRESS_USE_DATABASE_CONFIG`) and `*_create_botpress_conversations_table.php` (required: conversation ownership map) |
+
+Publishing again creates new timestamped copies; delete any you already ran. Then create the permissions
+(see [Routes and permissions](#routes-and-permissions)).
 
 ## Configuration
 
@@ -81,16 +94,29 @@ BOTPRESS_USE_DATABASE_CONFIG=false
 - **`basic`** - For Botpress CE with HTTP Basic authentication
 - **`none`** - For Botpress CE without authentication (development/internal)
 
+### Config reference
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `server_url` | `BOTPRESS_SERVER_URL` | `http://localhost:3000` | Botpress server root |
+| `api_token` | `BOTPRESS_API_TOKEN` | `null` | Token for `bearer` auth |
+| `route_prefix` | `BOTPRESS_ROUTE_PREFIX` | `botpress` | Bridge route prefix |
+| `route_middleware` | | `['api', 'auth:api']` | Bridge route middleware |
+| `permissions.view` / `permissions.send` | | `Botpress.Conversations.View` / `Botpress.Conversations.Send` | Abilities; `null` skips the check |
+| `allowed_paths` | | converse + channel-web (see below) | Forwardable path patterns |
+| `user_id_prefix` | `BOTPRESS_USER_ID_PREFIX` | `laravel-` | Prefix of derived Botpress user ids |
+| `user_id_resolver` | | `null` | Invokable class `__invoke($user): string` |
+| `conversations_table` | `BOTPRESS_CONVERSATIONS_TABLE` | `botpress_conversations` | Conversation ownership table |
+| `timeout` / `connect_timeout` | `BOTPRESS_TIMEOUT` / `BOTPRESS_CONNECT_TIMEOUT` | `30` / `10` | Outbound timeouts (seconds) |
+| `use_database_config` | `BOTPRESS_USE_DATABASE_CONFIG` | `false` | Read settings from the config table |
+| `table_name` | `BOTPRESS_CONFIG_TABLE` | `botpress_configs` | Config table |
+| `auth_type` | `BOTPRESS_AUTH_TYPE` | `basic` | `basic`, `bearer`, `jwt`, `none` (unknown values use bearer) |
+| `auth_secret` / `jwt_expiry` | `BOTPRESS_AUTH_SECRET` / `BOTPRESS_JWT_EXPIRY` | `null` / `3600` | JWT (HS256) secret and lifetime |
+| `auth_username` / `auth_password` | `BOTPRESS_AUTH_USERNAME` / `BOTPRESS_AUTH_PASSWORD` | `null` | Basic auth credentials |
+
 ### Database Configuration
 
-If you want to manage configuration via database, run the migrations:
-
-```bash
-php artisan vendor:publish --tag="botpress-migrations"
-php artisan migrate
-```
-
-Then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. Write values through the
+If you want to manage configuration via database, publish and run the migrations (see Installation), then set `BOTPRESS_USE_DATABASE_CONFIG=true` in your `.env`. Write values through the
 `ESolution\Botpress\Models\BotpressConfig` model (`BotpressConfig::updateOrCreate(['key' => 'api_token'], ['value' => '...'])`)
 so they are encrypted. The package will look for configuration keys in the `botpress_configs` table:
 
@@ -177,6 +203,33 @@ Will be bridged to:
 
 Headers (except `host`, `authorization`, `cookie`, CSRF headers) and payloads are forwarded as received; the query string is forwarded on every method.
 
+## PHP API
+
+`ESolution\Botpress\BotpressService` (container singleton) forwards a request with the configured server URL,
+Botpress auth and timeouts. It does **no** path, permission or user-id checks, so validate input yourself:
+
+```php
+use ESolution\Botpress\BotpressService;
+
+// forwardRequest(string $method, string $path, array $data = [], array $headers = [], array $query = []): Illuminate\Http\Client\Response
+$response = app(BotpressService::class)->forwardRequest('POST', 'api/v1/bots/my-bot/converse/laravel-1', [
+    'type' => 'text',
+    'text' => 'hello',
+]);
+
+$replies = $response->json('responses');
+```
+
+Also available: `getServerUrl(): string`, `getApiToken(): ?string`, the `BotpressConfig` model, and
+`ESolution\Botpress\Support\ConversationOwners` (`owns($botId, $conversationId, $userId)`, `record(...)`).
+
+Artisan: `php artisan botpress:encrypt-config` encrypts plaintext values in the config table (already-encrypted rows
+are skipped).
+
+## Events
+
+None. The package fires no events and has no Botpress webhook endpoint.
+
 ## Upgrading
 
 ### 1.x to 2.0
@@ -195,9 +248,35 @@ Headers (except `host`, `authorization`, `cookie`, CSRF headers) and payloads ar
 
 ## Testing
 
+### In your app
+
+There is no fake. Use `Http::fake` for your Botpress host, run the package migrations in the test database (the
+bridge reads the conversations table), grant the abilities, and act as an `api` user:
+
+```php
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+
+Http::fake([
+    'http://localhost:3000/api/v1/bots/my-bot/converse/laravel-1' => Http::response(['responses' => []], 200),
+]);
+Gate::before(fn ($user, $ability) => str_starts_with($ability, 'Botpress.') ? true : null);
+
+$this->actingAs($user, 'api') // $user->id === 1
+    ->postJson('/botpress/api/v1/bots/my-bot/converse/someone-else', ['type' => 'text', 'text' => 'hi'])
+    ->assertOk(); // forwarded as converse/laravel-1
+```
+
+With `use_database_config`, set an `app.key` (values are encrypted).
+
+### This package
+
 ```bash
 composer test
 ```
+
+Tests use Orchestra Testbench and PHPUnit (`tests/Feature`, `tests/Unit`). CI runs PHP 8.3 / Laravel 12 and
+PHP 8.4 / Laravel 13.
 
 ## License
 

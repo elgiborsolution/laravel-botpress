@@ -1,0 +1,15 @@
+# elgibor-solution/laravel-botpress
+
+> Laravel package that exposes an authenticated, permission-guarded catch-all route (`/{prefix}/{path}`) forwarding allow-listed requests to a Botpress v12 Community Edition server with the server's credentials (basic, bearer, JWT or none). The Botpress user id is always derived from the logged-in user and conversation ids are checked against a local ownership table, so users cannot act as each other.
+
+- Abilities: `Botpress.Conversations.View` (GET/HEAD), `Botpress.Conversations.Send` (other methods).
+- Default allowed paths: `api/v1/bots/*/converse/*/**`, `api/v1/bots/*/mod/channel-web/messages/*/**`, `api/v1/bots/*/mod/channel-web/conversations/*/**`.
+- Supported channel-web API: Botpress v12.0 to v12.18 (user id in the path).
+- No events, no webhook endpoint.
+
+## Docs
+
+- [README](https://github.com/elgiborsolution/laravel-botpress/blob/main/README.md): install, config, routes, user scoping, security, upgrading
+- [AGENTS.md](https://github.com/elgiborsolution/laravel-botpress/blob/main/AGENTS.md): concise reference for developers and AI agents
+- [CHANGELOG](https://github.com/elgiborsolution/laravel-botpress/blob/main/CHANGELOG.md): release history
+- [config/botpress.php](https://github.com/elgiborsolution/laravel-botpress/blob/main/config/botpress.php): all config keys

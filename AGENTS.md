@@ -113,7 +113,7 @@ With `use_database_config`, set `app.key` (values are encrypted). See `tests/Bot
 
 ## Working on this repo
 
-- PHP/composer only via `~/work/tools/xphp`. `composer test` (PHPUnit + Orchestra Testbench),
+- `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
   `composer validate --strict`, `composer audit`.
 - Tests: `tests/Feature` (bridge, path strictness, security, user scope), `tests/Unit` (config, encrypted config);
   base class `tests/BotpressTestCase.php`.

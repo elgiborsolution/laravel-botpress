@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.1] - 2026-12-26
+
+### Fixed
+- `botpress-migrations` publishes under fixed file names (`2025_01_01_000000_create_botpress_configs_table.php`,
+  `2025_01_01_000001_create_botpress_conversations_table.php`) instead of the current timestamp, so re-publishing no
+  longer creates duplicate migrations that fail with "table already exists".
+- Both migration stubs are rerun-safe: `up()` skips an existing table; `down()` keeps the table while an older
+  timestamped copy is still recorded as ran. The configs stub is now an anonymous class (no class-name clash with an
+  old `CreateBotpressConfigsTable` copy). Apps that already migrated need no action.
+
 ## [2.1.0] - 2026-12-26
 
 ### Added

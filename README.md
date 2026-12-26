@@ -18,14 +18,15 @@ php artisan migrate
 ```
 
 The service provider is auto-discovered. The migrations are **not** auto-loaded; publishing copies two stubs
-with the current timestamp:
+under fixed file names:
 
 | Tag | Publishes |
 |-----|-----------|
 | `botpress-config` | `config/botpress.php` |
-| `botpress-migrations` | `*_create_botpress_configs_table.php` (only used with `BOTPRESS_USE_DATABASE_CONFIG`) and `*_create_botpress_conversations_table.php` (required: conversation ownership map) |
+| `botpress-migrations` | `2025_01_01_000000_create_botpress_configs_table.php` (only used with `BOTPRESS_USE_DATABASE_CONFIG`) and `2025_01_01_000001_create_botpress_conversations_table.php` (required: conversation ownership map) |
 
-Publishing again creates new timestamped copies; delete any you already ran. Then create the permissions
+Publishing again skips files that already exist, and both migrations are no-ops when their table exists, so
+re-publishing after an upgrade is safe. Then create the permissions
 (see [Routes and permissions](#routes-and-permissions)).
 
 ## Configuration
@@ -234,6 +235,12 @@ None. The package fires no events and has no Botpress webhook endpoint.
 
 ## Upgrading
 
+### 2.1.0 to 2.1.1
+- Nothing required. If you published the migrations with an earlier version you have timestamped copies
+  (`*_create_botpress_*_table.php`). Re-publishing now adds the fixed-name copies once; `php artisan migrate`
+  records them without touching your tables, and rolling them back keeps the tables while the old copies are
+  recorded as ran. You may keep or delete the old files.
+
 ### 1.x to 2.0
 - Requires PHP 8.2+ and Laravel 12 or 13.
 - The bridge now requires an authenticated `api` guard user and the two permissions above. Create them
@@ -241,8 +248,8 @@ None. The package fires no events and has no Botpress webhook endpoint.
 - Only the default allow-listed paths are forwarded. If you used other Botpress endpoints, add them to
   `botpress.allowed_paths` in your published config (per-segment patterns, see above; not `Str::is`).
 - GET requests now forward query parameters in the URL instead of a JSON body.
-- Publish and run the new migration (`php artisan vendor:publish --tag=botpress-migrations`, keep only the
-  new `create_botpress_conversations_table`, then `php artisan migrate`).
+- Publish and run the new migration (`php artisan vendor:publish --tag=botpress-migrations`, then
+  `php artisan migrate`; from 2.1.1 the published migrations skip tables that already exist).
 - The Botpress user id is now `laravel-{auth id}`; previous Botpress-side user ids and conversations are not
   linked. Set `botpress.user_id_resolver` / `user_id_prefix` to keep your existing scheme.
 - If you use `use_database_config`, run `php artisan botpress:encrypt-config` once after upgrading

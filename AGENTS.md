@@ -11,10 +11,11 @@ php artisan vendor:publish --tag=botpress-migrations   # required: conversations
 php artisan migrate
 ```
 
-- Migrations are **publish-only** `.stub` files (no `loadMigrationsFrom`). Publishing writes two timestamped files:
-  `*_create_botpress_configs_table.php` (only used with `use_database_config`) and
-  `*_create_botpress_conversations_table.php` (always required: conversation ownership map). Re-publishing creates
-  new timestamps; delete duplicates you already ran.
+- Migrations are **publish-only** `.stub` files (no `loadMigrationsFrom`). Publishing writes two files with fixed names:
+  `2025_01_01_000000_create_botpress_configs_table.php` (only used with `use_database_config`) and
+  `2025_01_01_000001_create_botpress_conversations_table.php` (always required: conversation ownership map).
+  Re-publishing skips files that exist. Both are rerun-safe: `up()` is a no-op when the table exists, and `down()`
+  leaves the table alone while an older timestamped copy (published by <= 2.1.0) is still recorded as ran.
 - Env: `BOTPRESS_SERVER_URL`, `BOTPRESS_AUTH_TYPE` (`basic` default | `bearer` | `jwt` | `none`) plus that type's
   credentials (`BOTPRESS_AUTH_USERNAME`/`BOTPRESS_AUTH_PASSWORD`, `BOTPRESS_API_TOKEN`, or `BOTPRESS_AUTH_SECRET`/`BOTPRESS_JWT_EXPIRY`).
 - Provider `ESolution\Botpress\BotpressServiceProvider` is auto-discovered; routes are loaded from `routes/api.php`.
@@ -109,7 +110,8 @@ With `use_database_config`, set `app.key` (values are encrypted). See `tests/Bot
 - Config table values are encrypted (`encrypted` cast); plaintext rows make the service throw until
   `botpress:encrypt-config` is run.
 - Permissions are 3-segment `Module.Resource.Action`.
-- Released migrations/stubs are immutable: schema changes go in a new stub, safe to re-run.
+- Released migrations/stubs are immutable: schema changes go in a new stub, published under a fixed file name,
+  with `Schema::hasTable`/`hasColumn` guards so it is safe to re-run.
 
 ## Working on this repo
 

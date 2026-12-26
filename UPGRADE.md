@@ -18,7 +18,7 @@ The bridge route settings moved into one `routes` block (same defaults: same URL
 +],
 ```
 
-`BOTPRESS_ROUTE_PREFIX` is unchanged. Customized removed keys (`route_prefix` other than `botpress`,
+`BOTPRESS_ROUTE_PREFIX` is unchanged. Customized removed keys (`route_prefix` different from `routes.prefix`, which reads the same `BOTPRESS_ROUTE_PREFIX`;
 `route_middleware` other than `['api', 'auth:api']`) throw `LegacyConfigException` until they are moved: on HTTP
 requests, in queue workers, `route:cache`/`optimize`/`config:cache` and `migrate`. Only maintenance commands
 (`package:discover`, `vendor:publish`, `config:clear`, `cache:clear`, `optimize:clear`, `route:clear`, `about`,

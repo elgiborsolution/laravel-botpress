@@ -29,7 +29,8 @@ class BotpressServiceProvider extends ServiceProvider
     {
         // Removed in 3.0 (UPGRADE.md): customized values fail loudly; maintenance commands only warn.
         LegacyConfig::assertAbsent('elgibor-solution/laravel-botpress', 'botpress', [
-            'route_prefix' => ['moved to routes.prefix (env BOTPRESS_ROUTE_PREFIX unchanged)', 'botpress'],
+            // 2.x shipped env('BOTPRESS_ROUTE_PREFIX', 'botpress'): an untouched published file equals the resolved routes.prefix.
+            'route_prefix' => ['moved to routes.prefix (env BOTPRESS_ROUTE_PREFIX unchanged)', config('botpress.routes.prefix')],
             'route_middleware' => ['moved to routes.middleware', ['api', 'auth:api']],
         ]);
 

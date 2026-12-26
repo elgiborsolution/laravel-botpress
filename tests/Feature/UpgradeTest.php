@@ -51,6 +51,15 @@ class UpgradeTest extends BotpressTestCase
         $this->addToAssertionCount(1);
     }
 
+    public function test_untouched_published_2x_config_with_env_prefix_is_inert(): void
+    {
+        // A 2.x published file has 'route_prefix' => env('BOTPRESS_ROUTE_PREFIX', 'botpress'); the 3.0 routes.prefix reads the same env.
+        config(['botpress.route_prefix' => 'support', 'botpress.route_middleware' => ['api', 'auth:api'], 'botpress.routes.prefix' => 'support']);
+
+        $this->bootProviderAgain(console: false);
+        $this->assertContains('support/{any}', $this->uris());
+    }
+
     public function test_customized_removed_keys_fail_except_in_maintenance_commands(): void
     {
         config(['botpress.route_prefix' => 'bot', 'botpress.route_middleware' => ['api', 'auth:sanctum']]);
